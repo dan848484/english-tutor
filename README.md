@@ -10,24 +10,23 @@ This initial version does **not** call the OpenAI API directly.
 
 ## Requirements
 
-- Python 3.10+
+- `uv`
 - `ffmpeg`
-- Python package: `openai-whisper`
 
-### Install dependencies
+### Install dependencies (uv)
 
 ```bash
 # macOS (Homebrew)
-brew install ffmpeg
+brew install ffmpeg uv
 
-# Python package
-pip install openai-whisper
+# create .venv and install dependencies from pyproject.toml
+uv sync
 ```
 
 ## Usage
 
 ```bash
-python3 analyze_recording.py \
+uv run python analyze_recording.py \
   --input /path/to/recording.webm \
   --output-dir ./outputs \
   --model small \
@@ -53,4 +52,4 @@ For an input like `lesson_001.webm`, the script generates:
 
 - Input file must have `.webm` extension.
 - If `ffmpeg` is not installed, the script exits with a clear error.
-- If `openai-whisper` is not installed, the script exits with a clear error.
+- If `openai-whisper` is not installed in the `uv` environment, the script exits with a clear error.

@@ -1,0 +1,16 @@
+[project]
+name = "english-tutor"
+version = "0.1.0"
+description = "WebM to MP3 conversion + local Whisper transcription + ChatGPT prompt generation"
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = [
+  "openai-whisper>=20240930",
+]
+
+[build-system]
+requires = ["hatchling>=1.24.2"]
+build-backend = "hatchling.build"
+
+[tool.uv]
+package = false
