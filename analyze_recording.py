@@ -87,6 +87,28 @@ def transcribe_mp3(mp3_path: Path, model_name: str, language: str) -> str:
         raise RuntimeError(f"Whisper transcription failed: {exc}") from exc
 
 
+def build_chatgpt_prompt(transcript: str) -> str:
+    transcript_body = transcript.strip() or "(文字起こし結果が空でした)"
+    return f"""# 英会話の修正依頼（minimal fixes）
+
+以下はオンライン英会話レッスンの文字起こしです。
+「明確な誤り」のみ修正してください。不要な言い換えは禁止です。
+
+## 出力ルール
+- 修正が必要な文だけを出力する（修正不要文は省略）
+- 返答はMarkdown表のみで開始する
+- 表の列は `original | corrected | reason` の3列
+- reason は日本語で短く具体的に（文法・語法・前置詞・時制など）
+- 文意を変えない
+- 最後に「頻出ミス3点」を日本語で3行以内で要約する
+
+## 文字起こし
+```text
+{transcript_body}
+```
+"""
+
+
 def main() -> int:
     args = parse_args()
     input_path = Path(args.input).expanduser().resolve()
@@ -104,6 +126,7 @@ def main() -> int:
     base_name = input_path.stem
     mp3_path = output_dir / f"{base_name}.mp3"
     transcript_path = output_dir / f"{base_name}.transcript.txt"
+    prompt_path = output_dir / f"{base_name}.chatgpt_prompt.md"
 
     try:
         print(f"[1/2] Converting to mp3: {input_path.name}")
@@ -111,8 +134,10 @@ def main() -> int:
 
         print(f"[2/2] Transcribing with Whisper ({args.model})")
         transcript = transcribe_mp3(mp3_path, args.model, args.language)
+        prompt = build_chatgpt_prompt(transcript)
 
         transcript_path.write_text(transcript + "\n", encoding="utf-8")
+        prompt_path.write_text(prompt, encoding="utf-8")
     except Exception as exc:  # noqa: BLE001
         print(f"Error: {exc}", file=sys.stderr)
         return 1
@@ -120,6 +145,7 @@ def main() -> int:
     print("Done.")
     print(f"MP3: {mp3_path}")
     print(f"Transcript: {transcript_path}")
+    print(f"ChatGPT Prompt: {prompt_path}")
     return 0
 
 
