@@ -15,7 +15,8 @@ def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(
         description="Convert a .webm lesson recording to .mp3 and transcribe it with local Whisper."
     )
-    parser.add_argument("--input", required=True, help="Path to input .webm recording")
+    parser.add_argument("--input", required=True,
+                        help="Path to input .webm, .mp3 recording")
     parser.add_argument(
         "--output-dir",
         default="./outputs",
@@ -34,11 +35,14 @@ def parse_args() -> argparse.Namespace:
     return parser.parse_args()
 
 
-def validate_input(input_path: Path) -> None:
+def validate_input(input_path: Path) -> str:
     if not input_path.exists():
         raise FileNotFoundError(f"Input file not found: {input_path}")
-    if input_path.suffix.lower() != ".webm":
-        raise ValueError(f"Input file must have .webm extension: {input_path}")
+    extention = input_path.suffix.lower()
+    if extention not in [".webm", ".mp3"]:
+        raise ValueError(
+            f"Input file must have .webm or .mp3 extension: {input_path}")
+    return extention
 
 
 def ensure_ffmpeg() -> None:
@@ -62,7 +66,8 @@ def convert_webm_to_mp3(input_path: Path, output_mp3: Path) -> None:
         str(output_mp3),
     ]
     try:
-        completed = subprocess.run(cmd, capture_output=True, text=True, check=True)
+        completed = subprocess.run(
+            cmd, capture_output=True, text=True, check=True)
         if completed.stdout:
             print(completed.stdout)
     except subprocess.CalledProcessError as exc:
@@ -115,7 +120,7 @@ def main() -> int:
     output_dir = Path(args.output_dir).expanduser().resolve()
 
     try:
-        validate_input(input_path)
+        extension = validate_input(input_path)
         ensure_ffmpeg()
     except Exception as exc:  # noqa: BLE001
         print(f"Error: {exc}", file=sys.stderr)
@@ -130,7 +135,10 @@ def main() -> int:
 
     try:
         print(f"[1/2] Converting to mp3: {input_path.name}")
-        convert_webm_to_mp3(input_path, mp3_path)
+        if extension == ".webm":
+            convert_webm_to_mp3(input_path, mp3_path)
+        else:
+            mp3_path = input_path
 
         print(f"[2/2] Transcribing with Whisper ({args.model})")
         transcript = transcribe_mp3(mp3_path, args.model, args.language)
